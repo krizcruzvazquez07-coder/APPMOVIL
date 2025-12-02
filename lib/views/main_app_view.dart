@@ -4,6 +4,7 @@ import 'profile_view.dart';
 import 'my_pets_view.dart';
 import 'comments_view.dart';
 import 'reports_view.dart';
+import '../services/session_service.dart';
 
 class MainAppView extends StatefulWidget {
   const MainAppView({super.key});
@@ -15,13 +16,20 @@ class MainAppView extends StatefulWidget {
 class _MainAppViewState extends State<MainAppView> {
   int _currentIndex = 0;
 
-  final List<Widget> _screens = const [
-    HomeView(),
-    MyPetsView(),
-    ReportsView(),
-    CommentsView(),
-    ProfileView(),
-  ];
+  late final List<Widget> _screens;
+
+  @override
+  void initState() {
+    super.initState();
+    final userId = SessionService().userId ?? 0; // Si no hay userId, usar 0
+    _screens = [
+      const HomeView(),
+      const MyPetsView(),
+      ReportsView(userId: userId),
+      const CommentsView(),
+      const ProfileView(),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {

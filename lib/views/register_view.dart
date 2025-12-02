@@ -1,16 +1,119 @@
 import 'package:flutter/material.dart';
-import '../theme/app_colors.dart'; // Importamos tu tema personalizado
+import '../theme/app_colors.dart';
+import '../models/models.dart';
+import '../repositories/repositories.dart';
 
-class RegisterView extends StatelessWidget {
+class RegisterView extends StatefulWidget {
   const RegisterView({super.key});
 
-  void _register(BuildContext context) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Registro exitoso')));
-    Future.delayed(const Duration(seconds: 1), () {
-      Navigator.pushReplacementNamed(context, '/login');
-    });
+  @override
+  State<RegisterView> createState() => _RegisterViewState();
+}
+
+class _RegisterViewState extends State<RegisterView> {
+  final TextEditingController _usernameController = TextEditingController();
+  final TextEditingController _curpController = TextEditingController();
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
+  final UserRepository _userRepository = UserRepository();
+  bool _isLoading = false;
+
+  Future<void> _register() async {
+    if (_usernameController.text.isEmpty ||
+        _curpController.text.isEmpty ||
+        _emailController.text.isEmpty ||
+        _passwordController.text.isEmpty) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Por favor, completa todos los campos'),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+      return;
+    }
+
+    setState(() => _isLoading = true);
+
+    try {
+      // Verificar si el usuario ya existe
+      bool usernameExists = await _userRepository.userExistsByUsername(
+        _usernameController.text.trim(),
+      );
+      bool emailExists = await _userRepository.userExistsByEmail(
+        _emailController.text.trim(),
+      );
+
+      if (!mounted) return;
+
+      if (usernameExists) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('El nombre de usuario ya existe'),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+        setState(() => _isLoading = false);
+        return;
+      }
+
+      if (emailExists) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('El correo electrónico ya está registrado'),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+        setState(() => _isLoading = false);
+        return;
+      }
+
+      // Crear nuevo usuario
+      final newUser = User(
+        username: _usernameController.text.trim(),
+        curp: _curpController.text.trim(),
+        email: _emailController.text.trim(),
+        password: _passwordController.text.trim(),
+      );
+
+      await _userRepository.createUser(newUser);
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Registro exitoso'),
+          backgroundColor: Colors.green,
+        ),
+      );
+
+      Future.delayed(const Duration(seconds: 1), () {
+        if (mounted) {
+          Navigator.pushReplacementNamed(context, '/login');
+        }
+      });
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error al registrar: $e'),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _usernameController.dispose();
+    _curpController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
   }
 
   @override
@@ -78,34 +181,55 @@ class RegisterView extends StatelessWidget {
                   const SizedBox(height: 30),
 
                   // Campos de registro
-                  _buildInputContainer(_field('Nombre de Usuario')),
+                  _buildInputContainer(
+                    _buildField('Nombre de Usuario', _usernameController),
+                  ),
                   const SizedBox(height: 15),
-                  _buildInputContainer(_field('CURP')),
+                  _buildInputContainer(_buildField('CURP', _curpController)),
                   const SizedBox(height: 15),
-                  _buildInputContainer(_field('Correo Electrónico')),
+                  _buildInputContainer(
+                    _buildField('Correo Electrónico', _emailController),
+                  ),
                   const SizedBox(height: 15),
-                  _buildInputContainer(_field('Contraseña', obscure: true)),
+                  _buildInputContainer(
+                    _buildField(
+                      'Contraseña',
+                      _passwordController,
+                      obscure: true,
+                    ),
+                  ),
                   const SizedBox(height: 35),
 
-                  //
+                  // Botón para registrarse
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
-                      onPressed: () => _register(context),
+                      onPressed: _isLoading ? null : _register,
                       style: _buttonStyle(),
-                      child: const Text(
-                        'Registrarse',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+                      child: _isLoading
+                          ? const SizedBox(
+                              height: 20,
+                              width: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                valueColor: AlwaysStoppedAnimation<Color>(
+                                  Colors.white,
+                                ),
+                              ),
+                            )
+                          : const Text(
+                              'Registrarse',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                     ),
                   ),
 
                   const SizedBox(height: 20),
 
-                  // Enlace a iniciar sesión
+                  // redireccion a iniciar sesión
                   TextButton(
                     onPressed: () =>
                         Navigator.pushReplacementNamed(context, '/login'),
@@ -126,10 +250,16 @@ class RegisterView extends StatelessWidget {
     );
   }
 
-  // Campo de texto base
-  Widget _field(String label, {bool obscure = false}) {
+  // para construir los campos de texto
+  Widget _buildField(
+    String label,
+    TextEditingController controller, {
+    bool obscure = false,
+  }) {
     return TextField(
+      controller: controller,
       obscureText: obscure,
+      enabled: !_isLoading,
       decoration: InputDecoration(
         labelText: label,
         labelStyle: const TextStyle(color: AppColors.accent),
@@ -150,9 +280,7 @@ class RegisterView extends StatelessWidget {
         borderRadius: BorderRadius.circular(15),
         boxShadow: [
           BoxShadow(
-            color: AppColors.accent.withOpacity(
-              0.1,
-            ), //en esta version fall el withOpacity, hay que actualizar la version de fluter o de dart
+            color: AppColors.accent.withOpacity(0.1),
             blurRadius: 6,
             offset: const Offset(0, 3),
           ),
