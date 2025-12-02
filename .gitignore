@@ -1,3 +1,64 @@
+# Flutter/Dart
+.dart_tool/
+.pub/
+build/
+/.gradle/
+/.idea/
+/.vscode/
+*.iml
+*.ipr
+*.iws
+
+# Files created by pub
+pubspec.lock
+
+# Android
+android/.gradle/
+android/app/**/*.keystore
+android/local.properties
+
+# iOS
+ios/Flutter/Flutter.framework/
+ios/Flutter/Flutter.podspec
+Pods/
+Runner.xcworkspace/
+*.xcworkspace
+
+# VS Code/IntelliJ
+/.flutter-plugins
+/.flutter-plugins-dependencies
+
+# Generated files
+**/generated/**
+
+# macOS
+.DS_Store
+
+# Windows
+Thumbs.db
+
+# Local DB and large artifacts (do NOT commit your dev DB)
+patitasperdidas.db
+*.db
+
+# Assets that you may not want to include (adjust as needed)
+# images/large.zip
+
+# Logs
+*.log
+
+# Editor temp
+*~
+*.swp
+
+# Coverage
+coverage/
+
+# Optional: keep secrets out of repo
+# Add any keystore, env files or API keys here
+*.keystore
+*.jks
+secret_*.json
 # Miscellaneous
 *.class
 *.log
